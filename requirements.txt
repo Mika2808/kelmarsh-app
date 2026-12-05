@@ -1,5 +1,5 @@
-streamlit>=1.68,<2
+streamlit>=1.40,<2
 numpy>=1.26,<3
 pandas>=2.1,<3
 plotly>=5.24,<7
-duckdb>=2.0,<3
+duckdb>=1.4,<3
