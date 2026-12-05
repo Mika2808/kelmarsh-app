@@ -1,19 +1,18 @@
 # Kelmarsh Wind Farm Analytics
 
 Interactive analytics dashboard for the Kelmarsh Wind Farm (UK, 6 turbines x 2.05 MW, 12.3 MW).
-A Streamlit frontend talks to a FastAPI backend, which reads a DuckDB database of real SCADA data (2016 to 2024).
+A single Streamlit app with a separate data layer, reading a DuckDB database of real SCADA data (2016 to 2024).
 
 ```
-Streamlit (frontend)  --HTTP-->  FastAPI (backend)  --SQL-->  kelmarsh.duckdb (read-only)
+Streamlit UI (app.py, views/, components/)  -->  data layer (kelmarsh/)  -->  kelmarsh.duckdb (read-only)
 ```
 
 ## Status
 
-- **Working now:** a Streamlit prototype (`app.py`) with all six pages, running on **synthetic sample data** from `src/data.py`.
-- **In progress:** the FastAPI backend and connecting the pages to the real data in `kelmarsh.duckdb`.
+- **Working now:** all six pages on the **real data** in `kelmarsh.duckdb`. The pages load one year of 10-minute data
+  and calculate from it; energy, capacity factor, wind speed and availability match the pipeline's official tables.
+- **Next:** move each page to the precomputed daily / monthly / yearly tables, together with the new Figma designs.
 - **Not decided:** where the app is hosted (candidates: Hugging Face Spaces, Render, Fly.io).
-
-Until the frontend uses the real data, every number shown is illustrative only. Do not use it for operational decisions.
 
 ## Getting the code
 
@@ -28,28 +27,21 @@ git clone https://gitlab.com/sree9164645/kelmarsh-app.git
 
 If you already cloned without LFS, run `git lfs pull` inside the repo.
 
-## Run locally (current prototype)
+## Run locally
 
 Python 3.11+ recommended. From the repository directory:
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate     # Windows PowerShell: .venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-dev.txt   # requirements.txt alone if you only run the app
 python -m streamlit run app.py
 ```
 
 Open the URL printed by Streamlit (normally http://localhost:8501).
 
-Once the backend exists, local development runs two processes:
-
-```sh
-uvicorn app.main:app --reload --app-dir backend   # API on http://localhost:8000
-streamlit run frontend/app.py                     # UI on http://localhost:8501
-```
-
-Configuration comes from environment variables (see `.env.example` once added):
-`KELMARSH_DB` (database path, default `kelmarsh.duckdb`) and `API_URL` (default `http://localhost:8000`).
+The database path comes from the `KELMARSH_DB` environment variable (default `kelmarsh.duckdb` at the repo root).
+The file is in DuckDB 2.x format, so `duckdb` 2.x is required (DuckDB 1.x cannot open it).
 
 ## Pages
 
@@ -78,22 +70,19 @@ Missing data is shown as missing, not zero.
 ## Project layout
 
 ```
-app.py                   current single-file Streamlit prototype
-src/data.py              synthetic sample data (to be replaced by the API)
-components/wind_map.*    browser-side turbine animation (HTML/SVG/JS)
-tests/                   prototype tests
-reference/               approved demos and design mockups
+app.py                   entry point: sidebar, page dispatch, footer
+views/                   one module per dashboard page
+components/              shared UI: theme and chart helpers, sidebar, cached data access, wind map (HTML/SVG/JS)
+kelmarsh/                data layer, no Streamlit: database access, constants, filters, metrics
+tests/                   pytest: unit tests on a small generated database, every-page smoke test, real-data check
 kelmarsh.duckdb          the database (Git LFS)
-CLAUDE.md                architecture, rules and target layout for contributors
+CLAUDE.md                architecture and rules for contributors
 ```
-
-The target layout (`backend/`, `frontend/`, `docs/`) is described in `CLAUDE.md`.
 
 ## Tests
 
 ```sh
-python -m unittest discover -s tests    # current prototype
-pytest && ruff check .                  # once the backend exists
+pytest && ruff check .
 ```
 
 ## Data attribution
