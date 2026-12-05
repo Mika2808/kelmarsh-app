@@ -9,9 +9,11 @@ Streamlit UI (app.py, views/, components/)  -->  data layer (kelmarsh/)  -->  ke
 
 ## Status
 
-- **Working now:** all six pages on the **real data** in `kelmarsh.duckdb`. The pages load one year of 10-minute data
-  and calculate from it; energy, capacity factor, wind speed and availability match the pipeline's official tables.
-- **Next:** move each page to the precomputed daily / monthly / yearly tables, together with the new Figma designs.
+- **Working now:** all six pages on the **real data** in `kelmarsh.duckdb`, styled after the Figma prototype
+  (`docs/design/`). Events, data quality, wind and yearly history read the pipeline's precomputed tables; the other
+  views calculate from one year of 10-minute data, and their energy, capacity factor, wind speed and availability
+  match the official tables.
+- **Next:** move the remaining views to the precomputed daily / monthly tables.
 - **Not decided:** where the app is hosted (candidates: Hugging Face Spaces, Render, Fly.io).
 
 ## Getting the code
@@ -45,14 +47,17 @@ The file is in DuckDB 2.x format, so `duckdb` 2.x is required (DuckDB 1.x cannot
 
 ## Pages
 
-- **Farm Overview:** fleet KPIs, monthly energy and ranking.
-- **Wind Map:** schematic map, 144 ten-minute steps per day, playback, selected rotor, measurements and power history.
-- **Historical Analysis:** daily, monthly and yearly energy, and a daily generation calendar.
+- **Farm Overview:** fleet KPIs with change against the previous year, monthly energy and ranking.
+- **Wind Map:** turbines at their true positions on an illustrative terrain, 144 ten-minute steps per day with
+  playback, per-turbine wind arrows; click a turbine for its measurements and last 6 hours of power.
+- **Historical Analysis:** daily, monthly and yearly metrics against the previous year, and a daily generation calendar.
 - **Turbine Comparison:** rankings, monthly heatmap, box plots and a sortable table.
-- **Events & Performance:** event timeline, event counts and durations, data completeness.
+- **Events & Performance:** state timeline per day, event counts and durations, monthly data completeness and the
+  validation rules.
 - **Wind & Seasonal:** wind rose, wind speed histogram, power curve and monthly profile.
 
-Global filters in the sidebar (year, turbines, date range) apply to all pages.
+Global filters in the sidebar (year, turbines, date range) apply to all pages; each page adds its own filters
+(period, metric, season, ...) inside that selection.
 
 ## Data
 
@@ -72,8 +77,10 @@ Missing data is shown as missing, not zero.
 ```
 app.py                   entry point: sidebar, page dispatch, footer
 views/                   one module per dashboard page
-components/              shared UI: theme and chart helpers, sidebar, cached data access, wind map (HTML/SVG/JS)
-kelmarsh/                data layer, no Streamlit: database access, constants, filters, metrics
+components/              shared UI: design tokens, theme and chart helpers, sidebar, page filters, cached data access
+kelmarsh/                data layer, no Streamlit: database access, constants, filters, metrics, map geometry
+kelmarsh/services/       queries on the precomputed tables (events, quality, wind, yearly history, turbines)
+docs/design/             exported Figma frames: the visual spec
 tests/                   pytest: unit tests on a small generated database, every-page smoke test, real-data check
 kelmarsh.duckdb          the database (Git LFS)
 CLAUDE.md                architecture and rules for contributors

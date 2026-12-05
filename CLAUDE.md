@@ -29,19 +29,22 @@ kelmarsh.duckdb
 app.py                 entry point: page config, theme, sidebar, dispatch to the selected view, footer
 views/                 one module per dashboard page: NAME, DESCRIPTION, render(sel, df). Thin: fetch, transform, render
 components/
-  ui.py                theme CSS, colours, chart() and title() helpers
+  ui.py                design tokens (colours), theme CSS, HTML helpers (page_header, card_head, kpi, legend, chip),
+                       base_layout() / chart() for Plotly
   sidebar.py           page menu + global filters
+  filters.py           per-page filter options (period, month, turbine scope) narrowed from the global Selection
   data.py              the only place views get data from (cached wrappers around kelmarsh/)
-  wind_map.py/.html    browser-side turbine animation
+  assets/wind_map/     terrain.svg: illustrative background of the Wind Map
 kelmarsh/
   constants.py         turbines, rated power, states, seasons
   selection.py         Selection (year, turbines, date range) and filtering
-  metrics.py           pure pandas calculations (fleet summary, calendar, events, wind rose)
+  metrics.py           pure pandas calculations (fleet summary, periods, heatmap, power stats, state runs)
+  geo.py               compass names, projection of turbine lat/lon to map pixels
   db.py                read-only DuckDB connection, available years, 10-minute loader (scada_usable + states)
-  services/            (planned) one query module per page, reading the precomputed tables
+  services/            queries on the precomputed tables: events, quality, wind, history, turbines
 tests/                 pytest: fixture_db.py builds a small DuckDB; unit tests, AppTest smoke test of every page,
                        test_real_db.py checks our formulas against the official tables (skipped without the file)
-docs/                  (planned) schema.md, metrics.md (copies from the pipeline repo), design/ (Figma exports)
+docs/                  design/ (Figma exports, the visual spec); planned: schema.md, metrics.md (pipeline copies)
 kelmarsh.duckdb        the database (Git LFS)
 ```
 Do not create a `pages/` folder: Streamlit would turn it into its own multipage navigation.
@@ -59,9 +62,10 @@ pytest && ruff check .
   `.env` is gitignored; `.env.example` is committed.
 - One connection per process (`st.cache_resource` in `components/data.py`); use `db.cursor(con)` per query
   (never bare `con.cursor()`: DuckDB cursors do not inherit `SET TimeZone` and fall back to local time).
-- Interim (until `services/` exist): pages get one year of 10-minute data from `db.load_year` (MW / MWh, NaN where
-  the pipeline's `*_ok` quality flags fail) and compute metrics in `kelmarsh/metrics.py`, which must keep matching
-  the official tables (enforced by `tests/test_real_db.py`). Move pages to precomputed tables when redesigning them.
+- Pages read `services/` for events, data quality, wind rose, speed histogram, power curve and the yearly history.
+  KPIs, monthly bars, calendar, comparison and the replay still use one year of 10-minute data from `db.load_year`
+  (MW / MWh, NaN where the pipeline's `*_ok` quality flags fail) with metrics in `kelmarsh/metrics.py`, which must
+  keep matching the official tables (enforced by `tests/test_real_db.py`). Move these to services when practical.
 - Data range: 2016-01-03 to 2024-12-31, 10-minute resolution, turbines 1 to 6.
 - Timestamps (`ts`, `start_ts`) are `TIMESTAMP WITH TIME ZONE`; set the session to UTC (`SET TimeZone='UTC'`).
   Period columns (`period_start`, `day`, `month`) are `DATE`.
@@ -88,7 +92,9 @@ pytest && ruff check .
 - If a query is slow, propose a new aggregate table in the pipeline repo. Do not work around it in the app.
 - Schema changes arrive from the pipeline repo: update `docs/schema.md`, then adjust queries and tests.
 
-Proposed service functions (confirm before building):
+Built: `events.summary`, `quality.month` / `rules`, `wind.rose` / `speed_histogram` / `power_curve`,
+`history.yearly`, `turbines.turbines`. Every ranged query is capped at `services.MAX_DAYS` (400).
+Originally proposed (confirm before building the rest):
 ```
 turbines()
 farm_summary(year)
@@ -108,16 +114,19 @@ Events & Performance, Wind & Seasonal.
   Year options come from the data (2016 to 2024), not hard-coded.
 - Keep view files thin: fetch, transform, render. Put calculations in `kelmarsh/metrics.py`.
 - Charts with Plotly via `components/ui.chart()`. One shared constant maps turbine id to colour, used on every page.
-- Map (TBD): Plotly for the animated 10-minute replay (slider or animation frame); Folium via streamlit-folium for a static turbine location map only.
+- Wind Map: Plotly scatter over the illustrative terrain SVG, turbines at their true lat/lon, click to select,
+  playback via `st.fragment(run_every=...)`. Folium is not used.
 - Layout uses only columns, tabs, containers and expanders, so designs must be buildable that way.
 - Handle empty or partial data with a visible message and a data-completeness note, not an exception.
 - Label units on every axis and KPI (kW, m/s, MWh, %).
-- Visual spec: exported frames in `docs/design/`. Do not depend on the Figma MCP server.
+- Visual spec: exported frames in `docs/design/` (00 component sheet, 01-06 pages, 1440x900). Reuse the tokens and
+  helpers in `components/ui.py`; cards are `st.container(key='card_...')`. The Figma MCP server is an optional helper,
+  never a dependency.
 - Attribution on every page footer: Kelmarsh wind farm data, Cubico / Charlie Plumley, Zenodo, CC BY 4.0.
 
 ## Testing
-- `kelmarsh/` services are tested against a small fixture DuckDB (a few days x 6 turbines)
-  built in a pytest fixture, not against the full `kelmarsh.duckdb`.
+- `kelmarsh/` services are tested against a small fixture DuckDB (2 days x 6 turbines) built in a pytest
+  fixture (`tests/fixture_db.py`, precomputed tables derived in SQL), not against the full `kelmarsh.duckdb`.
 - Test each service for: valid request, empty range, bad turbine id, range over the limit.
 - `tests/test_app.py` runs every page with Streamlit's AppTest and fails on any exception.
 
