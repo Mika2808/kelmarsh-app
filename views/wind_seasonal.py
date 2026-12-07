@@ -41,11 +41,11 @@ def render(sel, df):
             angularaxis=dict(direction='clockwise', rotation=90),
             bgcolor='white', radialaxis=dict(ticksuffix='%', gridcolor='#E1E9EF',
                                              nticks=5, angle=0, tickangle=0)))
-        chart(fig, 310, top=18, bottom=22)
+        chart(fig, 350, top=38, bottom=38)
     with right, st.container(border=True):
         title('Wind speed distribution', 'Hub-height wind speed · 1 m/s bins')
         chart(go.Figure(go.Histogram(x=d.wind_ms, xbins=dict(start=0, end=30, size=1), histnorm='percent',
-                                     marker_color=TEAL)), 310)
+                                     marker_color=TEAL)), 350)
 
     left, right = st.columns([3, 2])
     with left, st.container(border=True):

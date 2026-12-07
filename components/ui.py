@@ -67,6 +67,8 @@ CSS = '''<style>
 [data-testid="stMain"] .st-key-wm_date_row [data-testid="stHorizontalBlock"]{align-items:center;gap:.65rem}
 [data-testid="stMain"] .st-key-wm_date_row [data-testid="stMarkdownContainer"] p{margin:0;font-size:14px!important;font-weight:600;white-space:nowrap}
 [data-testid="stMain"] .st-key-wm_date_row [data-testid="stDateInput"]{max-width:100%}
+/* Match the multiselect's inline search field to its surrounding control. */
+[data-testid="stSidebar"] [data-testid="stMultiSelect"] input{background:transparent!important;color:#101f30!important;caret-color:#101f30;border:0!important;box-shadow:none!important}
 </style>'''
 
 
