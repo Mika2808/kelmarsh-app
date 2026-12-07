@@ -1,7 +1,7 @@
 import plotly.graph_objects as go
 import streamlit as st
 
-from components.ui import LIGHT, chart, title
+from components.ui import LIGHT, TEAL, chart, title
 from kelmarsh.metrics import fleet_kpis, fleet_summary, resample_energy
 
 NAME = 'Farm Overview'
@@ -23,7 +23,8 @@ def render(sel, df):
     with left, st.container(border=True):
         title('Monthly energy', 'Net energy · MWh')
         m = resample_energy(df, 'MS')
-        chart(go.Figure(go.Bar(x=m.index.strftime('%b'), y=m, marker_color=LIGHT)), 390)
+        colors = [TEAL if len(m) and v == m.max() else LIGHT for v in m]
+        chart(go.Figure(go.Bar(x=m.index.strftime('%b'), y=m, marker_color=colors, width=.62)), 350)
     with right, st.container(border=True):
         title('Turbine ranking', 'Sorted by net energy')
         r = fleet_summary(df, sel.hours).sort_values('energy_mwh', ascending=False)

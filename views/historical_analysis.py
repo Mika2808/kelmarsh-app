@@ -10,16 +10,17 @@ FREQ = {'Daily': 'D', 'Monthly': 'MS', 'Yearly': 'YS'}
 
 
 def render(sel, df):
-    resolution = st.radio('Aggregation', list(FREQ), index=1, horizontal=True)
+    resolution = st.segmented_control('Aggregation', list(FREQ), default='Monthly', selection_mode='single', label_visibility='collapsed') or 'Monthly'
     with st.container(border=True):
         title('Energy through time', 'Net energy · MWh')
         m = resample_energy(df, FREQ[resolution])
-        chart(go.Figure(go.Scatter(x=m.index, y=m, mode='lines+markers', line_color=TEAL)), 300)
+        chart(go.Figure(go.Scatter(x=m.index, y=m, mode='lines+markers', line=dict(color=TEAL, width=2), marker=dict(size=5))), 290)
     with st.container(border=True):
         title('Daily generation calendar', 'Net energy · MWh/day')
         z = calendar_matrix(resample_energy(df, 'D'))
         fig = go.Figure(go.Heatmap(
             z=z, x=list(range(1, z.shape[1] + 1)), y=['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-            colorscale=SEQUENTIAL, xgap=3, ygap=3, hovertemplate='Week %{x} · %{y}<br>%{z:.1f} MWh<extra></extra>',
+            colorscale=SEQUENTIAL, xgap=3, ygap=3, colorbar=dict(orientation='h', thickness=8, len=.25, y=-.2), hovertemplate='Week %{x} · %{y}<br>%{z:.1f} MWh<extra></extra>',
         ))
-        chart(fig.update_yaxes(autorange='reversed'), 240)
+        fig.update_xaxes(tickmode='array', tickvals=list(range(1, z.shape[1] + 1, 4)), title='Week of year')
+        chart(fig.update_yaxes(autorange='reversed', showgrid=False, scaleanchor=None), 205)

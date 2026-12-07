@@ -19,6 +19,28 @@ CSS = '''<style>
 [data-testid="stMetric"], [data-testid="stVerticalBlockBorderWrapper"]{background:white;border-radius:8px}
 [data-testid="stMetric"]{border:1px solid #dce5eb;padding:16px}
 .block-container{padding-top:2rem;padding-bottom:2rem}h1{font-size:28px}h3{font-size:17px}
+
+[data-testid="stSidebar"] [data-testid="stSidebarContent"]{padding:1.4rem .8rem}
+[data-testid="stSidebar"] [role="radiogroup"]{gap:5px}
+[data-testid="stSidebar"] [role="radiogroup"] label{padding:10px 12px;border-radius:6px;min-height:42px}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked){background:#173f49}
+[data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) p{font-weight:650;color:white!important}
+[data-testid="stSidebar"] [role="radiogroup"] label>div:first-child{position:absolute;opacity:0;width:1px}
+[data-testid="stSidebar"] [data-baseweb="select"]>div,[data-testid="stSidebar"] input{background:#1b3045;color:#edf4f8;border-color:#263e52}
+[data-testid="stSidebar"] [data-baseweb="select"] svg{fill:#b8cbd8}
+[data-testid="stSidebar"] [data-baseweb="tag"]{background:#28485a;color:white}
+[data-testid="stSidebar"] [data-testid="stDateInput"] input{color:#edf4f8}
+[data-testid="stSidebar"] hr{border-color:#304457}
+[data-testid="stSidebar"] [data-testid="stCaptionContainer"] p{color:#91a9bc!important;font-size:11px}
+.block-container{max-width:1600px;padding:2rem 1.8rem 1.4rem}
+[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stVerticalBlock"][data-border="true"]{border:1px solid #dce5eb!important;border-radius:9px;background:#fff}
+[data-testid="stMetricValue"]{font-size:30px;font-weight:650;color:#101f30}
+[data-testid="stMetricLabel"] p{font-weight:600;color:#20384b}
+[data-testid="stCaptionContainer"]{color:#637b8f}
+[data-testid="stDataFrame"]{border-radius:6px;overflow:hidden}
+.k-data-banner{background:#e5f1f0;color:#426b78;padding:9px 13px;border-radius:6px;font-size:12px;margin:6px 0 12px}
+.k-data-banner strong{color:#008b87}
+.k-footer{font-size:11px;color:#637b8f;border-top:1px solid #dce5eb;padding-top:10px;margin-top:8px}
 </style>'''
 
 
@@ -30,10 +52,10 @@ def chart(fig: go.Figure, height: int = 300) -> None:
     """Render a Plotly figure in the dashboard style."""
     fig.update_layout(
         height=height, margin=dict(l=12, r=12, t=12, b=12), paper_bgcolor='white', plot_bgcolor='white',
-        font=dict(color='#536779', size=12), legend=dict(orientation='h'), colorway=COLORWAY,
+        font=dict(color='#536779', size=11, family='Arial, sans-serif'), legend=dict(orientation='h', y=1.04, x=1, xanchor='right'), colorway=COLORWAY,
     )
-    fig.update_xaxes(showgrid=False)
-    fig.update_yaxes(gridcolor='#E1E9EF')
+    fig.update_xaxes(showgrid=False, zeroline=False, tickfont=dict(size=10), automargin=True)
+    fig.update_yaxes(gridcolor='#E1E9EF', zeroline=False, tickfont=dict(size=10), automargin=True)
     st.plotly_chart(fig, width='stretch', config={'displaylogo': False, 'displayModeBar': False})
 
 

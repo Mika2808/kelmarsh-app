@@ -28,10 +28,11 @@ def render(sel, df):
         z = p.apply(lambda col: col.map(dict(zip(STATES, range(len(STATES)), strict=True))))
         fig = go.Figure(go.Heatmap(
             z=z.to_numpy(), x=p.columns, y=['Kelmarsh ' + str(i) for i in p.index], text=p.to_numpy(),
-            colorscale=_state_colorscale(), zmin=-.5, zmax=len(STATES) - .5, showscale=False,
+            colorscale=_state_colorscale(), zmin=-.5, zmax=len(STATES) - .5, showscale=False, ygap=8,
             hovertemplate='%{y}<br>%{x}<br>%{text}<extra></extra>',
         ))
-        chart(fig, 270)
+        fig.update_yaxes(autorange='reversed')
+        chart(fig, 250)
 
     left, right = st.columns([2, 1])
     with left, st.container(border=True):

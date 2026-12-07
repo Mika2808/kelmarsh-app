@@ -22,6 +22,8 @@ view = PAGES[page]
 
 st.title(page)
 st.caption(view.DESCRIPTION)
+if page != 'Wind Map':
+    st.markdown('<div class="k-data-banner"><strong>Measured SCADA data</strong> · Six Senvion MM92 turbines, 10-minute records 2016–2024. Values failing the pipeline quality rules are shown as missing.</div>', unsafe_allow_html=True)
 
 if not turbines or not isinstance(dates, (tuple, list)) or len(dates) != 2:
     st.warning('No data in this range. Select turbines and a complete date range.')
