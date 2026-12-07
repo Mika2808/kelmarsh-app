@@ -15,8 +15,9 @@ DESCRIPTION = 'Investigate downtime, operational events and data integrity.'
 
 
 def _state_colorscale():
-    n = len(STATE_COLORS)
-    return [[v, c] for j, c in enumerate(STATE_COLORS)
+    colors = [*STATE_COLORS, '#edf2f5']
+    n = len(colors)
+    return [[v, c] for j, c in enumerate(colors)
             for v in (j / n, (j + 1) / n)]
 
 
@@ -105,14 +106,20 @@ def render(sel, df):
             index=list(sel.turbines), columns=times).fillna('No data')
         z = p.apply(lambda col: col.map(dict(zip(STATES, range(len(STATES)), strict=True))))
         if state_filter != 'All event types':
-            z = z.where(p.eq(state_filter))
+            z = z.where(p.eq(state_filter), len(STATES))
+            if not p.eq(state_filter).to_numpy().any():
+                st.caption(f'No {state_filter.lower()} intervals on this date.')
         fig = go.Figure(go.Heatmap(
             z=z.to_numpy(), x=times, y=['Kelmarsh ' + str(i) for i in p.index], text=p.to_numpy(),
-            colorscale=_state_colorscale(), zmin=-.5, zmax=len(STATES)-.5,
+            colorscale=_state_colorscale(), zmin=-.5, zmax=len(STATES)+.5,
             showscale=False, ygap=10, hoverongaps=False,
             hovertemplate='%{y}<br>%{x|%H:%M} UTC<br>%{text}<extra></extra>'))
-        fig.update_yaxes(autorange='reversed')
-        fig.update_xaxes(tickformat='%H:%M', dtick=4*60*60*1000)
+        fig.update_yaxes(type='category', categoryorder='array',
+                         categoryarray=['Kelmarsh ' + str(i) for i in p.index],
+                         autorange='reversed')
+        fig.update_xaxes(type='date', range=[times[0] - pd.Timedelta(minutes=5),
+                                             times[-1] + pd.Timedelta(minutes=5)],
+                         tickformat='%H:%M', dtick=4*60*60*1000)
         chart(fig, 230)
     left, right = st.columns([2, 1])
     with left, st.container(border=True):
