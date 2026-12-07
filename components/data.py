@@ -43,3 +43,9 @@ def month_quality(turbines, first_day):
 def validation_rules():
     from kelmarsh import event_records
     return event_records.rules(db.cursor(_connection()))
+
+
+@st.cache_data(show_spinner=False)
+def event_intervals(turbines, start, end):
+    from kelmarsh import event_records
+    return event_records.intervals(db.cursor(_connection()), turbines, start, end)

@@ -9,10 +9,14 @@ import streamlit as st
 from components.ui import STATE_COLORS, chart, title
 from kelmarsh.constants import STATES, NORMAL_STATES
 from kelmarsh.event_records import EVENT_TYPES
-from components.data import recorded_events, month_quality, validation_rules
+from components.data import recorded_events, month_quality, validation_rules, event_intervals
 
 NAME = 'Events & Performance'
 DESCRIPTION = 'Investigate downtime, operational events and data integrity.'
+
+
+EVENT_COLORS = {'Curtailment': '#CB963E', 'Grid outage': '#A24B86',
+                'Turbine fault': '#C34C4F', 'Maintenance': '#142B50'}
 
 
 def _state_colorscale():
@@ -22,11 +26,11 @@ def _state_colorscale():
             for v in (j / n, (j + 1) / n)]
 
 
-def _legend():
+def _legend(state_filter):
     items = ''.join(
         f'<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap">'
         f'<i style="width:11px;height:11px;border-radius:2px;background:{c}"></i>{escape(s)}</span>'
-        for s, c in zip(STATES, STATE_COLORS, strict=True))
+        for s, c in list(zip(STATES, STATE_COLORS, strict=True)) + [(k, v) for k, v in EVENT_COLORS.items() if state_filter in ('All event types', k)])
     st.html('<div style="display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px 18px;'
             'font-size:14px;color:#536779">' + items + '</div>')
 
@@ -35,8 +39,7 @@ def _events_panel(turbines, start, end, state_filter, label):
     title('Event count and duration', label + ' · events starting in period')
     types = tuple(k for k, v in EVENT_TYPES.items() if state_filter == 'All event types' or v == state_filter)
     summary = recorded_events(turbines, start, end, types).set_index('label').rename(columns={'events': 'count'})
-    colors = {'Curtailment': '#CB963E', 'Grid outage': '#C34C4F',
-              'Turbine fault': '#C34C4F', 'Maintenance': '#90A1B1'}
+    colors = EVENT_COLORS
     max_count = max(1, summary['count'].max())
     max_hours = max(1, summary['hours'].max())
 
@@ -56,6 +59,7 @@ def _events_panel(turbines, start, end, state_filter, label):
             '<span>EVENT TYPE</span><span>COUNT</span><span>DURATION · h</span></div>'
             + ''.join(rows) + '<div style="border-top:1px solid #dce5eb;margin-top:8px;padding:12px 0">'
             + f'<b>{summary["count"].sum():.0f} events</b> · {summary["hours"].sum():.1f} turbine-hours of recorded events</div></div>')
+    st.caption('Timeline overlays show valid closed recorded events; open or invalid events may count without a plotted duration.')
     st.caption('Counts include events starting in the selected period. Duration includes valid closed events overlapping it; concurrent events may overlap.')
 
 
@@ -94,31 +98,61 @@ def render(sel, df):
     label = month.strftime('%B %Y')
     month_df = df[(df.timestamp >= pd.Timestamp(start, tz='UTC')) &
                   (df.timestamp < pd.Timestamp(end + dt.timedelta(days=1), tz='UTC'))]
-    days = [start + dt.timedelta(days=i) for i in range((end-start).days+1)]
+    intervals = event_intervals(sel.turbines, start, end)
+    selected = intervals if state_filter == 'All event types' else intervals[
+        intervals.event_type.map(EVENT_TYPES).eq(state_filter)]
     abnormal = month_df[~month_df.status.isin(NORMAL_STATES)]
     counts = abnormal.groupby(abnormal.timestamp.dt.date).size()
     default_day = counts.idxmax() if len(counts) else start
+    if state_filter != 'All event types' and not selected.empty:
+        default_day = max(start, selected.start_ts.min().date())
     day = c3.date_input('Timeline date', default_day, min_value=start, max_value=end,
-                        key=f'events_day_{start}_{end}', format='DD/MM/YYYY')
+                        key=f'events_day_{start}_{end}_{state_filter}', format='DD/MM/YYYY')
     with st.container(border=True):
-        title('Turbine event timeline', f'{day:%d %B %Y} · state by 10-minute interval · UTC')
-        _legend()
+        title('Turbine event timeline', f'{day:%d %B %Y} · operating states and recorded events · UTC')
+        _legend(state_filter)
         times = pd.date_range(pd.Timestamp(day, tz='UTC'), periods=144, freq='10min')
         d = month_df[month_df.timestamp.dt.date == day].drop_duplicates(['turbine', 'timestamp'])
         p = d.pivot(index='turbine', columns='timestamp', values='status').reindex(
             index=list(sel.turbines), columns=times).fillna('No data')
         z = p.apply(lambda col: col.map(dict(zip(STATES, range(len(STATES)), strict=True))))
         fig = go.Figure(go.Heatmap(
-            z=z.to_numpy(), x=times, y=['Kelmarsh ' + str(i) for i in p.index], text=p.to_numpy(),
+            z=z.to_numpy(), x=times + pd.Timedelta(minutes=5), y=['Kelmarsh ' + str(i) for i in p.index], text=p.to_numpy(),
             colorscale=_state_colorscale(), zmin=-.5, zmax=len(STATES)-.5,
             showscale=False, ygap=10, hoverongaps=False,
-            hovertemplate='%{y}<br>%{x|%H:%M} UTC<br>%{text}<extra></extra>'))
+            hovertemplate='%{y}<br>%{text}<br>10-minute interval centered at %{x|%H:%M} UTC<extra></extra>'))
+        day_start = pd.Timestamp(day, tz='UTC')
+        day_end = day_start + pd.Timedelta(days=1)
+        active = selected[(selected.start_ts < day_end) & (selected.end_ts > day_start)]
+        if state_filter != 'All event types' and active.empty:
+            st.caption('No valid closed events of this type overlap the selected day.')
+        # Use exact event intervals, not a guessed mapping from the SCADA state.
+        # Separate lanes for simultaneous event types retain visibility of overlaps.
+        for tid, group in active.groupby('turbine'):
+            kinds = list(dict.fromkeys(group.event_type))
+            n = len(kinds)
+            for r in group.itertuples():
+                event_label = EVENT_TYPES[r.event_type]
+                a = max(r.start_ts, day_start)
+                b = min(r.end_ts, day_end)
+                lane = kinds.index(r.event_type)
+                # Overlay horizontal bars on the categorical heatmap. Offset is
+                # in category units; each event type gets its own narrow lane.
+                width = .72 / n
+                offset = -.36 + lane * width
+                fig.add_trace(go.Bar(
+                    x=[(b-a).total_seconds()*1000], base=[a],
+                    y=[f'Kelmarsh {int(tid)}'], orientation='h',
+                    width=width, offset=offset, marker_color=EVENT_COLORS[event_label],
+                    name=event_label, showlegend=False,
+                    customdata=[[event_label, a.strftime('%H:%M:%S'), b.strftime('%H:%M:%S') if b < day_end else '24:00:00']],
+                    hovertemplate='%{y}<br>%{customdata[0]}<br>%{customdata[1]}–%{customdata[2]} UTC<extra></extra>'))
+        fig.update_layout(barmode='overlay')
         fig.update_yaxes(type='category', categoryorder='array',
                          categoryarray=['Kelmarsh ' + str(i) for i in p.index],
                          autorange='reversed')
-        fig.update_xaxes(type='date', range=[times[0] - pd.Timedelta(minutes=5),
-                                             times[-1] + pd.Timedelta(minutes=5)],
-                         tickformat='%H:%M', dtick=4*60*60*1000)
+        fig.update_xaxes(type='date', range=[day_start, day_end],
+                         tickformat='%H:%M', tick0=day_start, dtick=4*60*60*1000)
         chart(fig, 230)
     left, right = st.columns([2, 1])
     with left, st.container(border=True):

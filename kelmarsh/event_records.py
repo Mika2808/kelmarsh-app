@@ -51,3 +51,22 @@ def month_quality(con, turbines, first_day):
 
 def rules(con):
     return con.execute('SELECT table_name, bit, rule, description FROM quality_flag_def ORDER BY table_name, bit').df()
+
+
+def intervals(con, turbines, start, end):
+    """Valid closed event intervals overlapping the inclusive date range, UTC."""
+    params = dict(start=pd.Timestamp(start, tz='UTC').to_pydatetime(),
+                  end=pd.Timestamp(end + dt.timedelta(days=1), tz='UTC').to_pydatetime(),
+                  turbines=list(turbines), types=list(EVENT_TYPES))
+    out = con.execute("""
+        SELECT turbine_id AS turbine, event_type, start_ts, end_ts
+        FROM turbine_event
+        WHERE list_contains($turbines, turbine_id)
+          AND list_contains($types, event_type)
+          AND quality_flag = 0 AND end_ts > start_ts
+          AND start_ts < $end AND end_ts > $start
+        ORDER BY start_ts, turbine_id, event_type
+    """, params).df()
+    for col in ('start_ts', 'end_ts'):
+        out[col] = pd.to_datetime(out[col], utc=True)
+    return out
