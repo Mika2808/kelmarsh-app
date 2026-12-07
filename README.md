@@ -9,39 +9,41 @@ Streamlit UI (app.py, views/, components/)  -->  data layer (kelmarsh/)  -->  ke
 
 ## Status
 
-- **Working now:** all six pages on the **real data** in `kelmarsh.duckdb`. The pages load one year of 10-minute data
-  and calculate from it; energy, capacity factor, wind speed and availability match the pipeline's official tables.
-- **Next:** move each page to the precomputed daily / monthly / yearly tables, together with the new Figma designs.
-- **Not decided:** where the app is hosted (candidates: Hugging Face Spaces, Render, Fly.io).
-
-## Getting the code
-
-The database is stored with [Git LFS](https://git-lfs.com). Install it **before** cloning, otherwise
-`kelmarsh.duckdb` is only a small pointer file:
-
-```sh
-sudo apt install git-lfs      # or: brew install git-lfs
-git lfs install
-git clone https://gitlab.com/sree9164645/kelmarsh-app.git
-```
-
-If you already cloned without LFS, run `git lfs pull` inside the repo.
+All six dashboard pages are operational using real Kelmarsh
+wind farm SCADA data.
 
 ## Run locally
 
-Python 3.11+ recommended. From the repository directory:
+Install dependencies and launch the application:
 
 ```sh
-python3 -m venv .venv
-source .venv/bin/activate     # Windows PowerShell: .venv\Scripts\Activate.ps1
-python -m pip install -r requirements-dev.txt   # requirements.txt alone if you only run the app
+python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-Open the URL printed by Streamlit (normally http://localhost:8501).
+Open http://localhost:8501.
 
-The database path comes from the `KELMARSH_DB` environment variable (default `kelmarsh.duckdb` at the repo root).
-The file is in DuckDB 2.x format, so `duckdb` 2.x is required (DuckDB 1.x cannot open it).
+The application automatically connects to the existing
+kelmarsh.duckdb database in the project directory.
+An alternative path can be set using KELMARSH_DB.
+
+No authentication keys are required for local execution.
+
+## Streamlit Cloud deployment
+
+The online application is deployed from the GitHub mirror:
+https://github.com/Forenzo/kelmarsh-app
+
+- Branch: main
+- Entry point: app.py
+- Dependencies: requirements.txt
+- Database release: data-v1.0
+- Database retrieval: kelmarsh/release_data.py
+- Authentication: KELMARSH_GITHUB_TOKEN
+
+Cloud authentication is configured privately in Streamlit
+Secrets. The GitLab version uses the existing local database
+and does not require these credentials.
 
 ## Pages
 
