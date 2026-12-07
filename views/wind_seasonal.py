@@ -1,5 +1,7 @@
 from html import escape
 
+import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -12,11 +14,29 @@ DESCRIPTION = 'Understand the wind resource and turbine response.'
 
 
 def render(sel, df):
-    season = st.selectbox('Season', ['All seasons', *SEASONS])
-    d = df if season == 'All seasons' else df[df.timestamp.dt.month.isin(SEASONS[season])]
+    c1, c2, c3, c4 = st.columns([1, 1, 1, 2])
+    season = c1.selectbox('Season', ['All seasons', *SEASONS], label_visibility='collapsed')
+    turbines = list(sel.turbines)
+    turbine = c2.selectbox('Turbines', [None, *turbines],
+                           format_func=lambda t: f'All {len(turbines)} turbines' if t is None else f'Kelmarsh {t}',
+                           label_visibility='collapsed', key=f'wind_turbine_{turbines}')
+    months = list(pd.period_range(sel.start, sel.end, freq='M'))
+    full_year = sel.start.month == 1 and sel.start.day == 1 and sel.end.month == 12 and sel.end.day == 31
+    period = c3.selectbox('Period', [None, *months],
+                          format_func=lambda m: (f'Full year · {sel.year}' if full_year else 'Selected date range')
+                          if m is None else m.strftime('%B %Y'),
+                          label_visibility='collapsed', key=f'wind_period_{sel.start}_{sel.end}')
+    c4.caption('Wind direction: meteorological convention')
+    d = df
+    if turbine is not None:
+        d = d[d.turbine == turbine]
+    if period is not None:
+        d = d[(d.timestamp.dt.year == period.year) & (d.timestamp.dt.month == period.month)]
+    if season != 'All seasons':
+        d = d[d.timestamp.dt.month.isin(SEASONS[season])]
     if d.empty:
-        st.warning('No data in this season.')
-        st.stop()
+        st.info('No records match these filters. Choose another period, season or turbine.')
+        return
 
     left, right = st.columns([2, 3])
     with left, st.container(border=True):
@@ -44,8 +64,25 @@ def render(sel, df):
         chart(fig, 350, top=38, bottom=38)
     with right, st.container(border=True):
         title('Wind speed distribution', 'Hub-height wind speed · 1 m/s bins')
-        chart(go.Figure(go.Histogram(x=d.wind_ms, xbins=dict(start=0, end=30, size=1), histnorm='percent',
-                                     marker_color=TEAL)), 350)
+        # Explicit one-metre bins; normalize by the number of valid wind samples.
+        speeds = d.wind_ms.dropna().to_numpy(dtype=float)
+        speeds = speeds[np.isfinite(speeds) & (speeds >= 0)]
+        if len(speeds):
+            upper = max(1, int(np.floor(speeds.max())) + 1)
+            edges = np.arange(upper + 1)
+            counts, _ = np.histogram(speeds, bins=edges)
+            pct = counts * 100.0 / len(speeds)
+            centers = edges[:-1] + .5
+            colors = [TEAL if 4 <= x < 8 else LIGHT for x in centers]
+            fig = go.Figure(go.Bar(x=centers, y=pct, width=.66, marker_color=colors,
+                                   customdata=np.column_stack((edges[:-1], edges[1:], counts)),
+                                   hovertemplate='%{customdata[0]:.0f}–%{customdata[1]:.0f} m/s<br>%{y:.2f}% of samples<br>%{customdata[2]:,.0f} records<extra></extra>'))
+            fig.update_xaxes(title_text='Wind speed · m/s', rangemode='tozero', dtick=4)
+            fig.update_yaxes(title_text='% of samples', rangemode='tozero')
+            chart(fig, 350, bottom=42, top=24)
+        else:
+            st.info('No valid wind-speed measurements in this selection.')
+
 
     left, right = st.columns([3, 2])
     with left, st.container(border=True):
