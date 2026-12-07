@@ -9,55 +9,52 @@ Streamlit UI (app.py, views/, components/)  -->  data layer (kelmarsh/)  -->  ke
 
 ## Status
 
-- **Working now:** all six pages on the **real data** in `kelmarsh.duckdb`, styled after the Figma prototype
-  (`docs/design/`). Events, data quality, wind and yearly history read the pipeline's precomputed tables; the other
-  views calculate from one year of 10-minute data, and their energy, capacity factor, wind speed and availability
-  match the official tables.
-- **Next:** move the remaining views to the precomputed daily / monthly tables.
-- **Not decided:** where the app is hosted (candidates: Hugging Face Spaces, Render, Fly.io).
-
-## Getting the code
-
-The database is stored with [Git LFS](https://git-lfs.com). Install it **before** cloning, otherwise
-`kelmarsh.duckdb` is only a small pointer file:
-
-```sh
-sudo apt install git-lfs      # or: brew install git-lfs
-git lfs install
-git clone https://gitlab.com/sree9164645/kelmarsh-app.git
-```
-
-If you already cloned without LFS, run `git lfs pull` inside the repo.
+All six dashboard pages are operational using real Kelmarsh
+wind farm SCADA data.
 
 ## Run locally
 
-Python 3.11+ recommended. From the repository directory:
+Install dependencies and launch the application:
 
 ```sh
-python3 -m venv .venv
-source .venv/bin/activate     # Windows PowerShell: .venv\Scripts\Activate.ps1
-python -m pip install -r requirements-dev.txt   # requirements.txt alone if you only run the app
+python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-Open the URL printed by Streamlit (normally http://localhost:8501).
+Open http://localhost:8501.
 
-The database path comes from the `KELMARSH_DB` environment variable (default `kelmarsh.duckdb` at the repo root).
-The file is in DuckDB 2.x format, so `duckdb` 2.x is required (DuckDB 1.x cannot open it).
+The application automatically connects to the existing
+kelmarsh.duckdb database in the project directory.
+An alternative path can be set using KELMARSH_DB.
+
+No authentication keys are required for local execution.
+
+## Streamlit Cloud deployment
+
+The online application is deployed from the GitHub mirror:
+https://github.com/Forenzo/kelmarsh-app
+
+- Branch: main
+- Entry point: app.py
+- Dependencies: requirements.txt
+- Database release: data-v1.0
+- Database retrieval: kelmarsh/release_data.py
+- Authentication: KELMARSH_GITHUB_TOKEN
+
+Cloud authentication is configured privately in Streamlit
+Secrets. The GitLab version uses the existing local database
+and does not require these credentials.
 
 ## Pages
 
-- **Farm Overview:** fleet KPIs with change against the previous year, monthly energy and ranking.
-- **Wind Map:** turbines at their true positions on an illustrative terrain, 144 ten-minute steps per day with
-  playback, per-turbine wind arrows; click a turbine for its measurements and last 6 hours of power.
-- **Historical Analysis:** daily, monthly and yearly metrics against the previous year, and a daily generation calendar.
+- **Farm Overview:** fleet KPIs, monthly energy and ranking.
+- **Wind Map:** schematic map, 144 ten-minute steps per day, playback, selected rotor, measurements and power history.
+- **Historical Analysis:** daily, monthly and yearly energy, and a daily generation calendar.
 - **Turbine Comparison:** rankings, monthly heatmap, box plots and a sortable table.
-- **Events & Performance:** state timeline per day, event counts and durations, monthly data completeness and the
-  validation rules.
+- **Events & Performance:** event timeline, event counts and durations, data completeness.
 - **Wind & Seasonal:** wind rose, wind speed histogram, power curve and monthly profile.
 
-Global filters in the sidebar (year, turbines, date range) apply to all pages; each page adds its own filters
-(period, metric, season, ...) inside that selection.
+Global filters in the sidebar (year, turbines, date range) apply to all pages.
 
 ## Data
 
@@ -77,10 +74,8 @@ Missing data is shown as missing, not zero.
 ```
 app.py                   entry point: sidebar, page dispatch, footer
 views/                   one module per dashboard page
-components/              shared UI: design tokens, theme and chart helpers, sidebar, page filters, cached data access
-kelmarsh/                data layer, no Streamlit: database access, constants, filters, metrics, map geometry
-kelmarsh/services/       queries on the precomputed tables (events, quality, wind, yearly history, turbines)
-docs/design/             exported Figma frames: the visual spec
+components/              shared UI: theme and chart helpers, sidebar, cached data access, wind map (HTML/SVG/JS)
+kelmarsh/                data layer, no Streamlit: database access, constants, filters, metrics
 tests/                   pytest: unit tests on a small generated database, every-page smoke test, real-data check
 kelmarsh.duckdb          the database (Git LFS)
 CLAUDE.md                architecture and rules for contributors

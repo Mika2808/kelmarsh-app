@@ -1,23 +1,7 @@
-# Design tokens from the Figma prototype (docs/design/00-component-sheet.png).
 [theme]
 base = "light"
-primaryColor = "#008d87"
-backgroundColor = "#f4f7fa"
-secondaryBackgroundColor = "#ffffff"
-textColor = "#182b40"
-font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap, sans-serif"
-baseFontSize = 14
-baseRadius = "6px"
-borderColor = "#d8e2ea"
-showWidgetBorder = true
-linkColor = "#008d87"
-
-[theme.sidebar]
-backgroundColor = "#101f32"
-secondaryBackgroundColor = "#1b3046"
-textColor = "#f4f8fc"
-borderColor = "#1b3046"
-primaryColor = "#61d0c4"
-
-[client]
-toolbarMode = "minimal"
+primaryColor = "#008B87"
+backgroundColor = "#F2F5F8"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#101F30"
+font = "sans serif"

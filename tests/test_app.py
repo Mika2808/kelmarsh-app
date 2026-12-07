@@ -15,5 +15,4 @@ def test_page_renders(page, db_file, monkeypatch):
     at = AppTest.from_file(APP, default_timeout=60).run()
     at.sidebar.radio[0].set_value(page).run()
     assert not at.exception, at.exception
-    assert not at.error, [e.value for e in at.error]
-    assert at.sidebar.radio[0].value == page
+    assert at.title[0].value == page

@@ -6,6 +6,8 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
+from kelmarsh.release_data import ensure_database
+
 DEFAULT_PATH = Path(__file__).resolve().parents[1] / 'kelmarsh.duckdb'
 
 # Database state codes -> display labels (see metric_definition 'state').
@@ -19,22 +21,28 @@ STATE_LABELS = {
 
 
 class DatabaseUnavailable(RuntimeError):
-    """The database file is missing or is only a Git LFS pointer."""
+    """The database file cannot be opened or downloaded."""
 
 
 def db_path() -> Path:
-    return Path(os.environ.get('KELMARSH_DB', DEFAULT_PATH))
+    override = os.environ.get('KELMARSH_DB')
+    if override:
+        return Path(override)
+    try:
+        return ensure_database(DEFAULT_PATH)
+    except (RuntimeError, OSError) as exc:
+        raise DatabaseUnavailable(str(exc)) from None
 
 
 def connect(path: str | Path | None = None) -> duckdb.DuckDBPyConnection:
     """Open the database read-only with the session time zone set to UTC."""
     p = Path(path) if path else db_path()
     if not p.exists():
-        raise DatabaseUnavailable(f'Database file not found: {p}. Set KELMARSH_DB or run `git lfs pull`.')
+        raise DatabaseUnavailable(f'Database file not found: {p}. Set KELMARSH_DB to a local database.')
     with p.open('rb') as f:
         if f.read(40).startswith(b'version https://git-lfs'):
             raise DatabaseUnavailable(
-                f'{p} is a Git LFS pointer, not the database. Install git-lfs and run `git lfs pull`.')
+                f'{p} is a Git LFS pointer, not the database. Provide a local database or use the release download.')
     con = duckdb.connect(str(p), read_only=True)
     con.execute("SET TimeZone='UTC'")
     return con
