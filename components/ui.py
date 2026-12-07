@@ -32,7 +32,7 @@ CSS = '''<style>
 [data-testid="stSidebar"] [data-testid="stDateInput"] input{color:#edf4f8}
 [data-testid="stSidebar"] hr{border-color:#304457}
 [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p{color:#91a9bc!important;font-size:11px}
-.block-container{max-width:1600px;padding:2rem 1.8rem 1.4rem}
+.block-container{max-width:1600px;padding:3.2rem 1.8rem .6rem}
 [data-testid="stVerticalBlockBorderWrapper"],[data-testid="stVerticalBlock"][data-border="true"]{border:1px solid #dce5eb!important;border-radius:9px;background:#fff}
 [data-testid="stMetricValue"]{font-size:30px;font-weight:650;color:#101f30}
 [data-testid="stMetricLabel"] p{font-weight:600;color:#20384b}
@@ -51,9 +51,6 @@ CSS = '''<style>
 [data-testid="stMain"] .k-data-banner{font-size:14px;line-height:1.4}
 [data-testid="stMain"] [data-testid="stVerticalBlock"]{gap:.65rem}
 [data-testid="stMain"] .st-key-card_wm_compact{gap:.35rem}
-[data-testid="stMain"] .block-container:has(.st-key-card_wm_compact){padding-top:3.2rem;padding-bottom:.6rem}
-[data-testid="stMain"] .block-container:has(.st-key-card_wm_compact) h1{padding-top:0;padding-bottom:0;margin:0;font-size:28px;line-height:1.2}
-[data-testid="stMain"] .block-container:has(.st-key-card_wm_compact) [data-testid="stCaptionContainer"] p{margin:0}
 
 /* Explicit type hierarchy: compact headings, readable supporting text. */
 [data-testid="stMain"] h1{font-size:28px!important;line-height:1.2!important;font-weight:650!important}
@@ -67,6 +64,9 @@ CSS = '''<style>
 [data-testid="stMain"] .st-key-card_wm_compact{max-width:1190px;margin-inline:auto;width:100%}
 [data-testid="stMain"] .st-key-card_wm_compact [data-testid="stDateInput"]{max-width:260px}
 [data-testid="stMain"] .st-key-card_wm_compact [data-testid="stWidgetLabel"] *{font-size:14px!important}
+[data-testid="stMain"] .st-key-wm_date_row [data-testid="stHorizontalBlock"]{align-items:center;gap:.65rem}
+[data-testid="stMain"] .st-key-wm_date_row [data-testid="stMarkdownContainer"] p{margin:0;font-size:14px!important;font-weight:600;white-space:nowrap}
+[data-testid="stMain"] .st-key-wm_date_row [data-testid="stDateInput"]{max-width:100%}
 </style>'''
 
 
@@ -74,11 +74,11 @@ def apply_theme() -> None:
     st.markdown(CSS, unsafe_allow_html=True)
 
 
-def chart(fig: go.Figure, height: int = 300, bottom: int = 12) -> None:
+def chart(fig: go.Figure, height: int = 300, bottom: int = 12, top: int = 12, legend: dict | None = None) -> None:
     """Render a Plotly figure in the dashboard style."""
     fig.update_layout(
-        height=height, margin=dict(l=12, r=12, t=12, b=bottom), paper_bgcolor='white', plot_bgcolor='white',
-        font=dict(color='#536779', size=16, family='Arial, sans-serif'), legend=dict(orientation='h', y=1.04, x=1, xanchor='right', font=dict(size=15)), colorway=COLORWAY,
+        height=height, margin=dict(l=12, r=12, t=top, b=bottom), paper_bgcolor='white', plot_bgcolor='white',
+        font=dict(color='#536779', size=16, family='Arial, sans-serif'), legend=legend if legend is not None else dict(orientation='h', y=1.04, x=1, xanchor='right', font=dict(size=15)), colorway=COLORWAY,
     )
     fig.update_polars(angularaxis=dict(tickfont=dict(size=14)), radialaxis=dict(tickfont=dict(size=14)))
     fig.update_xaxes(showgrid=False, zeroline=False, tickfont=dict(size=15), automargin=True)

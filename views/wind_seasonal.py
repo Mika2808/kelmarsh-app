@@ -24,7 +24,9 @@ def render(sel, df):
             fig.add_trace(go.Barpolar(r=h.pct, theta=h.sector, width=21, name=str(band), marker_color=SEQUENTIAL[min(i + 1, len(SEQUENTIAL)-1)], marker_line_color='white', marker_line_width=.7))
         fig.update_layout(polar=dict(angularaxis=dict(direction='clockwise', rotation=90),
                                      bgcolor='white', radialaxis=dict(ticksuffix='%', gridcolor='#E1E9EF')))
-        chart(fig, 310)
+        chart(fig, 310, top=60, bottom=24,
+              legend=dict(orientation='h', x=.5, xanchor='center', y=1.24,
+                          yanchor='bottom', font=dict(size=13)))
     with right, st.container(border=True):
         title('Wind speed distribution', 'Hub-height wind speed · 1 m/s bins')
         chart(go.Figure(go.Histogram(x=d.wind_ms, xbins=dict(start=0, end=30, size=1), histnorm='percent',
