@@ -22,8 +22,8 @@ def render(sel, df):
         p = monthly_turbine_energy(df)
         chart(go.Figure(go.Heatmap(
             z=p.to_numpy(), x=[dt.date(sel.year, int(i), 1).strftime('%b') for i in p.columns],
-            y=['K' + str(i) for i in p.index], colorscale=SEQUENTIAL, texttemplate='%{z:.0f}', textfont=dict(size=12), xgap=3, ygap=3, colorbar=dict(orientation='h', thickness=8, len=.35, y=-.22),
-        )), 280)
+            y=['K' + str(i) for i in p.index], colorscale=SEQUENTIAL, texttemplate='%{z:.0f}', textfont=dict(size=13), xgap=3, ygap=3, colorbar=dict(orientation='h', thickness=9, len=.40, y=-.26, yanchor='top', x=.5, xanchor='center', tickfont=dict(size=13)),
+        )), 320, bottom=82)
 
     left, right = st.columns([2, 3])
     with left, st.container(border=True):
@@ -31,6 +31,7 @@ def render(sel, df):
         fig = go.Figure()
         for i, g in df.groupby('turbine'):
             fig.add_trace(go.Box(y=g.power_mw, name=f'K{i}', marker_color=TEAL, fillcolor='#B8DDD6', line=dict(width=1.3, color=TEAL), boxpoints=False))
+        fig.update_traces(showlegend=False)
         chart(fig, 290)
     with right, st.container(border=True):
         title('Fleet comparison', 'Sort by clicking a column heading')

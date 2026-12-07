@@ -20,7 +20,7 @@ def render(sel, df):
         z = calendar_matrix(resample_energy(df, 'D'))
         fig = go.Figure(go.Heatmap(
             z=z, x=list(range(1, z.shape[1] + 1)), y=['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-            colorscale=SEQUENTIAL, xgap=3, ygap=3, colorbar=dict(orientation='h', thickness=8, len=.25, y=-.2), hovertemplate='Week %{x} · %{y}<br>%{z:.1f} MWh<extra></extra>',
+            colorscale=SEQUENTIAL, xgap=3, ygap=3, colorbar=dict(orientation='h', thickness=9, len=.25, y=-.32, yanchor='top', tickfont=dict(size=13)), hovertemplate='Week %{x} · %{y}<br>%{z:.1f} MWh<extra></extra>',
         ))
         fig.update_xaxes(tickmode='array', tickvals=list(range(1, z.shape[1] + 1, 4)), title='Week of year')
-        chart(fig.update_yaxes(autorange='reversed', showgrid=False, scaleanchor=None), 205)
+        chart(fig.update_yaxes(autorange='reversed', showgrid=False, scaleanchor=None), 260, bottom=85)

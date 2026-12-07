@@ -54,6 +54,19 @@ CSS = '''<style>
 [data-testid="stMain"] .block-container:has(.st-key-card_wm_compact){padding-top:3.2rem;padding-bottom:.6rem}
 [data-testid="stMain"] .block-container:has(.st-key-card_wm_compact) h1{padding-top:0;padding-bottom:0;margin:0;font-size:28px;line-height:1.2}
 [data-testid="stMain"] .block-container:has(.st-key-card_wm_compact) [data-testid="stCaptionContainer"] p{margin:0}
+
+/* Explicit type hierarchy: compact headings, readable supporting text. */
+[data-testid="stMain"] h1{font-size:28px!important;line-height:1.2!important;font-weight:650!important}
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] p{font-size:17px!important;line-height:1.45}
+[data-testid="stMain"] [data-testid="stMarkdownContainer"] p strong{font-size:inherit}
+[data-testid="stMain"] [data-testid="stCaptionContainer"],[data-testid="stMain"] [data-testid="stCaptionContainer"] *{font-size:16px!important;color:#536779!important;line-height:1.4}
+[data-testid="stMain"] [data-testid="stWidgetLabel"] *,[data-testid="stMain"] [data-baseweb="select"] *,[data-testid="stMain"] input,[data-testid="stMain"] button p{font-size:16px!important}
+[data-testid="stMain"] [data-testid="stMetricLabel"] p{font-size:16px!important}
+[data-testid="stMain"] [data-testid="stMetricValue"] *{font-size:28px!important}
+[data-testid="stMain"] .k-data-banner{font-size:15px!important}
+[data-testid="stMain"] .st-key-card_wm_compact{max-width:1190px;margin-inline:auto;width:100%}
+[data-testid="stMain"] .st-key-card_wm_compact [data-testid="stDateInput"]{max-width:260px}
+[data-testid="stMain"] .st-key-card_wm_compact [data-testid="stWidgetLabel"] *{font-size:14px!important}
 </style>'''
 
 
@@ -61,16 +74,16 @@ def apply_theme() -> None:
     st.markdown(CSS, unsafe_allow_html=True)
 
 
-def chart(fig: go.Figure, height: int = 300) -> None:
+def chart(fig: go.Figure, height: int = 300, bottom: int = 12) -> None:
     """Render a Plotly figure in the dashboard style."""
     fig.update_layout(
-        height=height, margin=dict(l=12, r=12, t=12, b=12), paper_bgcolor='white', plot_bgcolor='white',
-        font=dict(color='#536779', size=14, family='Arial, sans-serif'), legend=dict(orientation='h', y=1.04, x=1, xanchor='right', font=dict(size=13)), colorway=COLORWAY,
+        height=height, margin=dict(l=12, r=12, t=12, b=bottom), paper_bgcolor='white', plot_bgcolor='white',
+        font=dict(color='#536779', size=16, family='Arial, sans-serif'), legend=dict(orientation='h', y=1.04, x=1, xanchor='right', font=dict(size=15)), colorway=COLORWAY,
     )
-    fig.update_polars(angularaxis=dict(tickfont=dict(size=12)), radialaxis=dict(tickfont=dict(size=12)))
-    fig.update_xaxes(showgrid=False, zeroline=False, tickfont=dict(size=13), automargin=True)
-    fig.update_yaxes(gridcolor='#E1E9EF', zeroline=False, tickfont=dict(size=13), automargin=True)
-    st.plotly_chart(fig, width='stretch', config={'displaylogo': False, 'displayModeBar': False})
+    fig.update_polars(angularaxis=dict(tickfont=dict(size=14)), radialaxis=dict(tickfont=dict(size=14)))
+    fig.update_xaxes(showgrid=False, zeroline=False, tickfont=dict(size=15), automargin=True)
+    fig.update_yaxes(gridcolor='#E1E9EF', zeroline=False, tickfont=dict(size=15), automargin=True)
+    st.plotly_chart(fig, width='stretch', theme=None, config={'displaylogo': False, 'displayModeBar': False})
 
 
 def title(name: str, sub: str = '') -> None:
