@@ -1,3 +1,5 @@
+from html import escape
+
 import plotly.graph_objects as go
 import streamlit as st
 
@@ -18,15 +20,28 @@ def render(sel, df):
 
     left, right = st.columns([2, 3])
     with left, st.container(border=True):
-        title('Wind rose', 'Direction of origin · frequency')
+        title('Wind rose')
         fig = go.Figure()
+        legend_items = []
         for i, (band, h) in enumerate(wind_rose(d).groupby('speed', observed=True)):
-            fig.add_trace(go.Barpolar(r=h.pct, theta=h.sector, width=21, name=str(band), marker_color=SEQUENTIAL[min(i + 1, len(SEQUENTIAL)-1)], marker_line_color='white', marker_line_width=.7))
-        fig.update_layout(polar=dict(angularaxis=dict(direction='clockwise', rotation=90),
-                                     bgcolor='white', radialaxis=dict(ticksuffix='%', gridcolor='#E1E9EF')))
-        chart(fig, 310, top=60, bottom=24,
-              legend=dict(orientation='h', x=.5, xanchor='center', y=1.24,
-                          yanchor='bottom', font=dict(size=13)))
+            color = SEQUENTIAL[min(i + 1, len(SEQUENTIAL)-1)]
+            fig.add_trace(go.Barpolar(r=h.pct, theta=h.sector, width=21, name=str(band),
+                                      marker_color=color, marker_line_color='white', marker_line_width=.7,
+                                      showlegend=False))
+            legend_items.append(
+                f'<span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap">'
+                f'<i style="width:11px;height:11px;background:{color};display:inline-block"></i>'
+                f'{escape(str(band))}</span>')
+        st.html('<div style="display:flex;align-items:center;justify-content:space-between;'
+                'flex-wrap:wrap;gap:6px 12px;color:#536779;font-size:13px;line-height:1.4">'
+                '<span>Direction of origin · frequency</span>'
+                '<span style="display:inline-flex;flex-wrap:wrap;gap:10px">'
+                + ''.join(legend_items) + '</span></div>')
+        fig.update_layout(showlegend=False, polar=dict(
+            angularaxis=dict(direction='clockwise', rotation=90),
+            bgcolor='white', radialaxis=dict(ticksuffix='%', gridcolor='#E1E9EF',
+                                             nticks=5, angle=0, tickangle=0)))
+        chart(fig, 310, top=18, bottom=22)
     with right, st.container(border=True):
         title('Wind speed distribution', 'Hub-height wind speed · 1 m/s bins')
         chart(go.Figure(go.Histogram(x=d.wind_ms, xbins=dict(start=0, end=30, size=1), histnorm='percent',
