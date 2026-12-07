@@ -22,7 +22,7 @@ def render(sel, df):
         p = monthly_turbine_energy(df)
         chart(go.Figure(go.Heatmap(
             z=p.to_numpy(), x=[dt.date(sel.year, int(i), 1).strftime('%b') for i in p.columns],
-            y=['K' + str(i) for i in p.index], colorscale=SEQUENTIAL, texttemplate='%{z:.0f}', textfont=dict(size=10), xgap=3, ygap=3, colorbar=dict(orientation='h', thickness=8, len=.35, y=-.22),
+            y=['K' + str(i) for i in p.index], colorscale=SEQUENTIAL, texttemplate='%{z:.0f}', textfont=dict(size=12), xgap=3, ygap=3, colorbar=dict(orientation='h', thickness=8, len=.35, y=-.22),
         )), 280)
 
     left, right = st.columns([2, 3])
