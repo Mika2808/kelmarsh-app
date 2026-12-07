@@ -51,7 +51,7 @@ CSS = '''<style>
 [data-testid="stMain"] .k-data-banner{font-size:14px;line-height:1.4}
 [data-testid="stMain"] [data-testid="stVerticalBlock"]{gap:.65rem}
 [data-testid="stMain"] .st-key-card_wm_compact{gap:.35rem}
-[data-testid="stMain"] .block-container:has(.st-key-card_wm_compact){padding-top:1.4rem;padding-bottom:.6rem}
+[data-testid="stMain"] .block-container:has(.st-key-card_wm_compact){padding-top:3.2rem;padding-bottom:.6rem}
 [data-testid="stMain"] .block-container:has(.st-key-card_wm_compact) h1{padding-top:0;padding-bottom:0;margin:0;font-size:28px;line-height:1.2}
 [data-testid="stMain"] .block-container:has(.st-key-card_wm_compact) [data-testid="stCaptionContainer"] p{margin:0}
 </style>'''

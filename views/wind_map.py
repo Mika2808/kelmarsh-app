@@ -12,4 +12,4 @@ def render(sel, df):
         day = st.date_input('Playback date', sel.start, min_value=sel.start, max_value=sel.end,
                             key=f'playback_{sel.year}_{sel.start}_{sel.end}')
         # The HTML is our own template filled with numbers and fixed state labels, never user input.
-        st.iframe(wind_map_html(one_day(df, day), sel.turbines), height=570)
+        st.iframe(wind_map_html(one_day(df, day), sel.turbines), height=640)
