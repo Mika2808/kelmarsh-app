@@ -25,3 +25,21 @@ def load_year(year: int) -> pd.DataFrame:
 def selected_data(sel: Selection) -> pd.DataFrame:
     """10-minute data for the global selection."""
     return selection.apply(load_year(sel.year), sel)
+
+
+@st.cache_data(show_spinner=False)
+def recorded_events(turbines, start, end, types):
+    from kelmarsh import event_records
+    return event_records.summary(db.cursor(_connection()), turbines, start, end, types)
+
+
+@st.cache_data(show_spinner=False)
+def month_quality(turbines, first_day):
+    from kelmarsh import event_records
+    return event_records.month_quality(db.cursor(_connection()), turbines, first_day)
+
+
+@st.cache_data(show_spinner=False)
+def validation_rules():
+    from kelmarsh import event_records
+    return event_records.rules(db.cursor(_connection()))
