@@ -6,17 +6,17 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from components.ui import STATE_COLORS, chart, title
-from kelmarsh.constants import STATES, NORMAL_STATES
+from components.data import event_intervals, month_quality, recorded_events, validation_rules
+from components.ui import AMBER, BLUE, STATE_COLORS, chart, sheet, title
+from kelmarsh.constants import NORMAL_STATES, STATES
 from kelmarsh.event_records import EVENT_TYPES
-from components.data import recorded_events, month_quality, validation_rules, event_intervals
 
 NAME = 'Events & Performance'
 DESCRIPTION = 'Investigate downtime, operational events and data integrity.'
 
 
-EVENT_COLORS = {'Curtailment': '#CB963E', 'Grid outage': '#A24B86',
-                'Turbine fault': '#C34C4F', 'Maintenance': '#142B50'}
+EVENT_COLORS = {'Curtailment': STATE_COLORS[2], 'Grid outage': '#7D4E9A',
+                'Turbine fault': STATE_COLORS[3], 'Maintenance': '#173246'}
 
 
 def _state_colorscale():
@@ -28,15 +28,14 @@ def _state_colorscale():
 
 def _legend(state_filter):
     items = ''.join(
-        f'<span style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap">'
-        f'<i style="width:11px;height:11px;border-radius:2px;background:{c}"></i>{escape(s)}</span>'
-        for s, c in list(zip(STATES, STATE_COLORS, strict=True)) + [(k, v) for k, v in EVENT_COLORS.items() if state_filter in ('All event types', k)])
-    st.html('<div style="display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px 18px;'
-            'font-size:14px;color:#536779">' + items + '</div>')
+        f'<span><i class="k-swatch" style="background:{c}"></i>{escape(s)}</span>'
+        for s, c in list(zip(STATES, STATE_COLORS, strict=True))
+        + [(k, v) for k, v in EVENT_COLORS.items() if state_filter in ('All event types', k)])
+    return f'<div class="k-legend">{items}</div>'
 
 
 def _events_panel(turbines, start, end, state_filter, label):
-    title('Event count and duration', label + ' · events starting in period')
+    title('Event count and duration', label + ', events starting in the period')
     types = tuple(k for k, v in EVENT_TYPES.items() if state_filter == 'All event types' or v == state_filter)
     summary = recorded_events(turbines, start, end, types).set_index('label').rename(columns={'events': 'count'})
     colors = EVENT_COLORS
@@ -44,27 +43,25 @@ def _events_panel(turbines, start, end, state_filter, label):
     max_hours = max(1, summary['hours'].max())
 
     def bar(value, maximum, color, fmt):
-        return (f'<div style="display:flex;gap:8px;align-items:center;min-width:0">'
-                f'<div style="flex:1;background:#edf2f5;height:12px;border-radius:2px">'
-                f'<div style="width:{100 * value / maximum:.2f}%;height:100%;background:{color};border-radius:2px"></div></div>'
-                f'<span style="min-width:42px;text-align:right;font-variant-numeric:tabular-nums">{value:{fmt}}</span></div>')
+        return (f'<div class="k-bar"><div><i style="width:{100 * value / maximum:.2f}%;background:{color}"></i></div>'
+                f'<span>{value:{fmt}}</span></div>')
     rows = []
     for state, r in summary.iterrows():
         c = colors[state]
-        rows.append(f'<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;align-items:center;padding:11px 0">'
-                    f'<span><i style="display:inline-block;width:10px;height:10px;background:{c};margin-right:8px"></i>{escape(state)}</span>'
+        swatch = f'<i class="k-swatch" style="background:{c}"></i>'
+        rows.append(f'<div class="k-evt-row"><span>{swatch}{escape(state)}</span>'
                     + bar(r['count'], max_count, c, '.0f') + bar(r['hours'], max_hours, c, '.1f') + '</div>')
-    st.html('<div style="font-size:15px;color:#20384b">'
-            '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;font-size:13px;font-weight:600;color:#536779;padding:12px 0">'
-            '<span>EVENT TYPE</span><span>COUNT</span><span>DURATION · h</span></div>'
-            + ''.join(rows) + '<div style="border-top:1px solid #dce5eb;margin-top:8px;padding:12px 0">'
-            + f'<b>{summary["count"].sum():.0f} events</b> · {summary["hours"].sum():.1f} turbine-hours of recorded events</div></div>')
-    st.caption('Timeline overlays show valid closed recorded events; open or invalid events may count without a plotted duration.')
-    st.caption('Counts include events starting in the selected period. Duration includes valid closed events overlapping it; concurrent events may overlap.')
+    total = f'<b>{summary["count"].sum():.0f} events</b>, {summary["hours"].sum():.1f} turbine-hours of recorded events'
+    st.html('<div class="k-evt"><div class="k-evt-row k-evt-head">'
+            '<span>Event type</span><span>Count</span><span>Duration (h)</span></div>'
+            + ''.join(rows) + f'<div class="k-evt-total">{total}</div></div>')
+    with st.expander('How events are counted'):
+        st.caption('Counts include events starting in the selected period. Duration includes valid closed events '
+                   'overlapping it; concurrent events may overlap. Timeline overlays show valid closed recorded '
+                   'events; open or invalid events may count without a plotted duration.')
 
 
 def _quality_panel(turbines, first_day, label):
-    title('Data quality', label + ' · full calendar month')
     q = month_quality(turbines, first_day)
     expected = q['expected_rows']
     missing = q['missing_intervals']
@@ -72,14 +69,16 @@ def _quality_panel(turbines, first_day, label):
     duplicates = q['duplicate_timestamps']
     completeness = q['completeness_pct'] / 100
     display_pct = f'{100 * completeness:.1f}%' if expected else '—'
-    st.caption(f'{expected:,} expected 10-minute records')
-    st.html(f'<div style="display:flex;align-items:baseline;gap:20px"><b style="font-size:32px;color:#101f30">{display_pct}</b>'
-            '<span style="font-size:14px;color:#536779">Completeness</span></div>')
-    st.progress(min(1.0, max(0.0, float(completeness))) if expected else 0.0)
-    for label, value in [('Missing intervals', missing), ('Invalid sensor values', invalid_power),
-                         ('Duplicate timestamps', duplicates)]:
-        st.html(f'<div style="display:flex;justify-content:space-between;gap:10px;font-size:15px;color:#536779;padding:5px 0">'
-                f'<span>{label}</span><b style="color:{"#AC741B" if value else "#008B87"}">{value:,}</b></div>')
+    title('Data quality', f'{label}, full calendar month. {expected:,} expected 10-minute records.')
+    fill = 100 * min(1.0, max(0.0, float(completeness))) if expected else 0.0
+    rows = ''.join(
+        f'<div class="k-dq-row"><span>{name}</span><b style="color:{AMBER if value else BLUE}">{value:,}</b></div>'
+        for name, value in [('Missing intervals', missing), ('Invalid sensor values', invalid_power),
+                            ('Duplicate timestamps', duplicates)])
+    st.html(f'<div class="k-dq-big"><b>{display_pct}</b><span>Completeness</span></div>'
+            f'<div class="k-meter" role="img" aria-label="Completeness {display_pct}">'
+            f'<i style="width:{fill:.1f}%"></i></div>'
+            + rows)
     with st.expander('View validation rules'):
         rules = validation_rules()
         for r in rules[rules.table_name == 'scada_10min'].itertuples():
@@ -108,9 +107,9 @@ def render(sel, df):
         default_day = max(start, selected.start_ts.min().date())
     day = c3.date_input('Timeline date', default_day, min_value=start, max_value=end,
                         key=f'events_day_{start}_{end}_{state_filter}', format='DD/MM/YYYY')
-    with st.container(border=True):
-        title('Turbine event timeline', f'{day:%d %B %Y} · operating states and recorded events · UTC')
-        _legend(state_filter)
+    with sheet('ev-timeline', 330):
+        title('Turbine event timeline', f'{day:%d %B %Y}. Operating states and recorded events, UTC.',
+              _legend(state_filter))
         times = pd.date_range(pd.Timestamp(day, tz='UTC'), periods=144, freq='10min')
         d = month_df[month_df.timestamp.dt.date == day].drop_duplicates(['turbine', 'timestamp'])
         p = d.pivot(index='turbine', columns='timestamp', values='status').reindex(
@@ -119,7 +118,7 @@ def render(sel, df):
         fig = go.Figure(go.Heatmap(
             z=z.to_numpy(), x=times + pd.Timedelta(minutes=5), y=['Kelmarsh ' + str(i) for i in p.index], text=p.to_numpy(),
             colorscale=_state_colorscale(), zmin=-.5, zmax=len(STATES)-.5,
-            showscale=False, ygap=10, hoverongaps=False,
+            showscale=False, ygap=6, hoverongaps=False,
             hovertemplate='%{y}<br>%{text}<br>10-minute interval centered at %{x|%H:%M} UTC<extra></extra>'))
         day_start = pd.Timestamp(day, tz='UTC')
         day_end = day_start + pd.Timedelta(days=1)
@@ -143,7 +142,7 @@ def render(sel, df):
                 fig.add_trace(go.Bar(
                     x=[(b-a).total_seconds()*1000], base=[a],
                     y=[f'Kelmarsh {int(tid)}'], orientation='h',
-                    width=width, offset=offset, marker_color=EVENT_COLORS[event_label],
+                    width=width, offset=offset, marker=dict(color=EVENT_COLORS[event_label], cornerradius=0),
                     name=event_label, showlegend=False,
                     customdata=[[event_label, a.strftime('%H:%M:%S'), b.strftime('%H:%M:%S') if b < day_end else '24:00:00']],
                     hovertemplate='%{y}<br>%{customdata[0]}<br>%{customdata[1]}–%{customdata[2]} UTC<extra></extra>'))
@@ -153,7 +152,7 @@ def render(sel, df):
                          autorange='reversed')
         fig.update_xaxes(type='date', range=[day_start, day_end],
                          tickformat='%H:%M', tick0=day_start, dtick=4*60*60*1000)
-        chart(fig, 230)
+        chart(fig, 230, top=4, bottom=4)
     left, right = st.columns([2, 1])
     with left, st.container(border=True):
         _events_panel(sel.turbines, start, end, state_filter, f'{start:%d %b} – {end:%d %b %Y}')
