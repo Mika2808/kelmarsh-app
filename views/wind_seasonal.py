@@ -5,7 +5,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from components.ui import LIGHT, RED, TEAL, SEQUENTIAL, chart, title
+from components.ui import BLUE, LIGHT, SEQUENTIAL, STORM, chart, sheet, title
 from kelmarsh.constants import RATED_MW, SEASONS
 from kelmarsh.metrics import wind_rose
 
@@ -26,7 +26,7 @@ def render(sel, df):
                           format_func=lambda m: (f'Full year · {sel.year}' if full_year else 'Selected date range')
                           if m is None else m.strftime('%B %Y'),
                           label_visibility='collapsed', key=f'wind_period_{sel.start}_{sel.end}')
-    c4.caption('Wind direction: meteorological convention')
+    c4.caption('Wind direction uses the meteorological convention: where the wind comes from.')
     d = df
     if turbine is not None:
         d = d[d.turbine == turbine]
@@ -39,31 +39,27 @@ def render(sel, df):
         return
 
     left, right = st.columns([2, 3])
-    with left, st.container(border=True):
-        title('Wind rose')
+    with left, sheet('ws-rose', 400, tall=True):
         fig = go.Figure()
         legend_items = []
         for i, (band, h) in enumerate(wind_rose(d).groupby('speed', observed=True)):
             color = SEQUENTIAL[min(i + 1, len(SEQUENTIAL)-1)]
             fig.add_trace(go.Barpolar(r=h.pct, theta=h.sector, width=21, name=str(band),
-                                      marker_color=color, marker_line_color='white', marker_line_width=.7,
-                                      showlegend=False))
-            legend_items.append(
-                f'<span style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap">'
-                f'<i style="width:11px;height:11px;background:{color};display:inline-block"></i>'
-                f'{escape(str(band))}</span>')
-        st.html('<div style="display:flex;align-items:center;justify-content:space-between;'
-                'flex-wrap:wrap;gap:6px 12px;color:#536779;font-size:13px;line-height:1.4">'
-                '<span>Direction of origin · frequency</span>'
-                '<span style="display:inline-flex;flex-wrap:wrap;gap:10px">'
-                + ''.join(legend_items) + '</span></div>')
+                                      marker_color=color, marker_line_color='white', marker_line_width=1.5,
+                                      customdata=[str(band)] * len(h), showlegend=False,
+                                      hovertemplate='From %{theta}°, %{customdata}<br><b>%{r:.1f}% of time</b>'
+                                                    '<extra></extra>'))
+            legend_items.append(f'<span><i class="k-swatch" style="background:{color}"></i>{escape(str(band))}</span>')
+        title('Wind rose', 'Direction the wind comes from, % of time',
+              '<div class="k-legend" style="justify-content:flex-start">' + ''.join(legend_items) + '</div>')
+        compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']
         fig.update_layout(showlegend=False, polar=dict(
-            angularaxis=dict(direction='clockwise', rotation=90),
-            bgcolor='white', radialaxis=dict(ticksuffix='%', gridcolor='#E1E9EF',
-                                             nticks=5, angle=0, tickangle=0)))
-        chart(fig, 350, top=38, bottom=38)
-    with right, st.container(border=True):
-        title('Wind speed distribution', 'Hub-height wind speed · 1 m/s bins')
+            angularaxis=dict(direction='clockwise', rotation=90, tickmode='array',
+                             tickvals=list(range(0, 360, 45)), ticktext=compass),
+            bgcolor='white', radialaxis=dict(ticksuffix='%', nticks=4, angle=-45, tickangle=-45, showline=False)))
+        chart(fig, 330, top=22, bottom=22)
+    with right, sheet('ws-speed', 400, tall=True):
+        title('Wind speed distribution', 'Hub-height wind speed, 1 m/s bins. 4–8 m/s highlighted.')
         # Explicit one-metre bins; normalize by the number of valid wind samples.
         speeds = d.wind_ms.dropna().to_numpy(dtype=float)
         speeds = speeds[np.isfinite(speeds) & (speeds >= 0)]
@@ -73,27 +69,36 @@ def render(sel, df):
             counts, _ = np.histogram(speeds, bins=edges)
             pct = counts * 100.0 / len(speeds)
             centers = edges[:-1] + .5
-            colors = [TEAL if 4 <= x < 8 else LIGHT for x in centers]
-            fig = go.Figure(go.Bar(x=centers, y=pct, width=.66, marker_color=colors,
+            colors = [BLUE if 4 <= x < 8 else LIGHT for x in centers]
+            fig = go.Figure(go.Bar(x=centers, y=pct, width=.78, marker_color=colors,
                                    customdata=np.column_stack((edges[:-1], edges[1:], counts)),
-                                   hovertemplate='%{customdata[0]:.0f}–%{customdata[1]:.0f} m/s<br>%{y:.2f}% of samples<br>%{customdata[2]:,.0f} records<extra></extra>'))
-            fig.update_xaxes(title_text='Wind speed · m/s', rangemode='tozero', dtick=4)
-            fig.update_yaxes(title_text='% of samples', rangemode='tozero')
-            chart(fig, 350, bottom=42, top=24)
+                                   hovertemplate='%{customdata[0]:.0f}–%{customdata[1]:.0f} m/s'
+                                                 '<br><b>%{y:.2f}% of samples</b>'
+                                                 '<br>%{customdata[2]:,.0f} records<extra></extra>'))
+            fig.update_xaxes(title_text='Wind speed (m/s)', rangemode='tozero', dtick=4)
+            fig.update_yaxes(title_text='Share of samples (%)', rangemode='tozero')
+            chart(fig, 330)
         else:
             st.info('No valid wind-speed measurements in this selection.')
 
 
     left, right = st.columns([3, 2])
-    with left, st.container(border=True):
-        title('Power curve', 'Sampled 10-minute records')
+    with left, sheet('ws-curve', 330):
+        title('Power curve', 'Up to 5,000 sampled 10-minute records')
         v = d.dropna(subset=['wind_ms', 'power_mw'])
         v = v.sample(min(5000, len(v)), random_state=42)
         fig = go.Figure(go.Scattergl(x=v.wind_ms, y=v.power_mw, mode='markers',
-                                     marker=dict(size=3, color=LIGHT, opacity=.55)))
-        fig.add_hline(y=RATED_MW, line_dash='dash', line_color=RED, annotation_text=f'Rated power · {RATED_MW:.2f} MW', annotation_font_color=RED)
+                                     marker=dict(size=4, color=BLUE, opacity=.25),
+                                     hovertemplate='%{x:.1f} m/s<br><b>%{y:.2f} MW</b><extra></extra>'))
+        fig.add_hline(y=RATED_MW, line_dash='dash', line_color=STORM, line_width=1.2,
+                      annotation_text=f'Rated power {RATED_MW:.2f} MW', annotation_font_color=STORM)
+        fig.update_xaxes(title_text='Wind speed (m/s)')
+        fig.update_yaxes(title_text='Power (MW)')
         chart(fig, 290)
-    with right, st.container(border=True):
-        title('Monthly wind profile', 'Mean wind speed')
+    with right, sheet('ws-profile', 330):
+        title('Monthly wind profile', 'Mean wind speed, m/s')
         m = d.set_index('timestamp').wind_ms.resample('MS').mean()
-        chart(go.Figure(go.Scatter(x=m.index.strftime('%b'), y=m, mode='lines+markers', line=dict(color=TEAL, width=2), marker=dict(size=5))), 290)
+        fig = go.Figure(go.Scatter(x=m.index.strftime('%b'), y=m, mode='lines+markers',
+                                   line=dict(color=BLUE), marker=dict(size=8, color=BLUE),
+                                   hovertemplate='<b>%{y:.1f} m/s</b><extra></extra>'))
+        chart(fig.update_yaxes(title_text='Wind speed (m/s)'), 290)

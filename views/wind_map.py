@@ -18,4 +18,5 @@ def render(sel, df):
             with label_col:
                 st.markdown('Playback date')
         # The HTML is our own template filled with numbers and fixed state labels, never user input.
-        st.iframe(wind_map_html(one_day(df, day), sel.turbines), height=640)
+        with st.container(key='fit-map', height=720, border=False):
+            st.iframe(wind_map_html(one_day(df, day), sel.turbines), height='stretch')
