@@ -1,0 +1,4 @@
+# Separate from the Streamlit requirements.
+autogluon.timeseries==1.6.1
+duckdb>=2,<3
+pyarrow>=16
